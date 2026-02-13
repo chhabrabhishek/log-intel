@@ -1,0 +1,8 @@
+drain3
+openai
+hdbscan
+numpy
+scikit-learn
+python-dotenv
+rich
+sentence-transformers
