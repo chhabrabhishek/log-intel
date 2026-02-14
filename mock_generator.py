@@ -15,26 +15,50 @@ random.seed(42)
 # --- Log templates ---
 
 APP_NORMAL = [
-    ("INFO", "app-server", "Request completed successfully for endpoint /api/{endpoint} in {ms}ms"),
+    (
+        "INFO",
+        "app-server",
+        "Request completed successfully for endpoint /api/{endpoint} in {ms}ms",
+    ),
     ("INFO", "app-server", "User {user_id} logged in from {ip}"),
     ("INFO", "app-server", "Cache hit for key {cache_key}, returning cached response"),
     ("DEBUG", "app-server", "Database query executed in {ms}ms: SELECT * FROM {table}"),
     ("INFO", "app-server", "Session created for user {user_id}"),
     ("WARN", "app-server", "Slow query detected on table {table}: {ms}ms"),
-    ("INFO", "api-gateway", "Routing request to upstream {service} for path /api/{endpoint}"),
+    (
+        "INFO",
+        "api-gateway",
+        "Routing request to upstream {service} for path /api/{endpoint}",
+    ),
     ("INFO", "worker", "Background job {job_id} completed in {ms}ms"),
     ("DEBUG", "worker", "Processing message from queue {queue_name}"),
     ("INFO", "auth-service", "Token refreshed for user {user_id}"),
 ]
 
 APP_ERRORS = [
-    ("ERROR", "app-server", "HTTP 500 Internal Server Error on /api/{endpoint}: {exception}"),
+    (
+        "ERROR",
+        "app-server",
+        "HTTP 500 Internal Server Error on /api/{endpoint}: {exception}",
+    ),
     ("ERROR", "app-server", "NullPointerException in {class_name}.{method}: {detail}"),
     ("ERROR", "app-server", "Connection timeout to database {db_host} after {ms}ms"),
-    ("ERROR", "api-gateway", "Upstream {service} returned HTTP 503 Service Unavailable"),
-    ("ERROR", "auth-service", "Authentication failed for user {user_id}: invalid credentials"),
+    (
+        "ERROR",
+        "api-gateway",
+        "Upstream {service} returned HTTP 503 Service Unavailable",
+    ),
+    (
+        "ERROR",
+        "auth-service",
+        "Authentication failed for user {user_id}: invalid credentials",
+    ),
     ("ERROR", "worker", "Failed to process job {job_id}: {exception}"),
-    ("WARN", "app-server", "Circuit breaker OPEN for service {service} after {count} failures"),
+    (
+        "WARN",
+        "app-server",
+        "Circuit breaker OPEN for service {service} after {count} failures",
+    ),
     ("ERROR", "app-server", "OutOfMemoryError in {class_name}: Java heap space"),
     ("ERROR", "app-server", "SSL handshake failed with {host}: certificate expired"),
 ]
@@ -50,29 +74,73 @@ INFRA_NORMAL = [
 ]
 
 INFRA_ERRORS = [
-    ("WARN", "kernel", "Disk space low on /dev/{disk}: {percent}% used ({gb}GB remaining)"),
-    ("ERROR", "kernel", "Out of memory: Kill process {pid} ({process_name}) score {score}"),
+    (
+        "WARN",
+        "kernel",
+        "Disk space low on /dev/{disk}: {percent}% used ({gb}GB remaining)",
+    ),
+    (
+        "ERROR",
+        "kernel",
+        "Out of memory: Kill process {pid} ({process_name}) score {score}",
+    ),
     ("WARN", "kernel", "CPU{cpu_id} temperature above threshold: {temp}C"),
     ("ERROR", "sshd", "Failed password for {user} from {ip} port {port}"),
-    ("ERROR", "systemd", "Service {service_name}.service failed with exit code {exit_code}"),
+    (
+        "ERROR",
+        "systemd",
+        "Service {service_name}.service failed with exit code {exit_code}",
+    ),
     ("WARN", "dockerd", "Container {container_id} exceeded memory limit ({mb}MB)"),
     ("ERROR", "kubelet", "Pod {pod_name} in namespace {namespace} CrashLoopBackOff"),
 ]
 
 # --- Value generators ---
 
-ENDPOINTS = ["users", "orders", "products", "search", "checkout", "inventory", "payments", "health"]
-SERVICES = ["user-service", "order-service", "payment-service", "inventory-service", "notification-service"]
+ENDPOINTS = [
+    "users",
+    "orders",
+    "products",
+    "search",
+    "checkout",
+    "inventory",
+    "payments",
+    "health",
+]
+SERVICES = [
+    "user-service",
+    "order-service",
+    "payment-service",
+    "inventory-service",
+    "notification-service",
+]
 TABLES = ["users", "orders", "products", "sessions", "audit_log"]
 EXCEPTIONS = [
-    "java.lang.NullPointerException", "java.sql.SQLException",
-    "ConnectionRefusedException", "TimeoutException",
+    "java.lang.NullPointerException",
+    "java.sql.SQLException",
+    "ConnectionRefusedException",
+    "TimeoutException",
     "org.springframework.dao.DataAccessException",
 ]
-CLASSES = ["UserController", "OrderService", "PaymentGateway", "SessionManager", "CacheProvider"]
-METHODS = ["processRequest", "handlePayment", "validateSession", "getById", "updateRecord"]
+CLASSES = [
+    "UserController",
+    "OrderService",
+    "PaymentGateway",
+    "SessionManager",
+    "CacheProvider",
+]
+METHODS = [
+    "processRequest",
+    "handlePayment",
+    "validateSession",
+    "getById",
+    "updateRecord",
+]
 USERS = [f"user_{i}" for i in range(1, 51)]
-IPS = [f"10.{random.randint(0,255)}.{random.randint(0,255)}.{random.randint(1,254)}" for _ in range(20)]
+IPS = [
+    f"10.{random.randint(0,255)}.{random.randint(0,255)}.{random.randint(1,254)}"
+    for _ in range(20)
+]
 DB_HOSTS = ["db-primary.internal", "db-replica-1.internal", "db-replica-2.internal"]
 HOSTS = ["api.partner.com", "cdn.assets.io", "auth.external.com"]
 QUEUES = ["order-queue", "notification-queue", "analytics-queue"]
@@ -130,14 +198,23 @@ def fill_template(template: str) -> str:
 
 # --- Anomaly injection patterns ---
 
-ANOMALY_SPIKE_TEMPLATE = ("ERROR", "app-server",
-    "Connection timeout to database {db_host} after {ms}ms")
+ANOMALY_SPIKE_TEMPLATE = (
+    "ERROR",
+    "app-server",
+    "Connection timeout to database {db_host} after {ms}ms",
+)
 
-ANOMALY_NOVEL_TEMPLATE = ("ERROR", "app-server",
-    "CRITICAL: Data corruption detected in shard {shard} of table {table} — checksum mismatch {checksum}")
+ANOMALY_NOVEL_TEMPLATE = (
+    "ERROR",
+    "app-server",
+    "CRITICAL: Data corruption detected in shard {shard} of table {table} — checksum mismatch {checksum}",
+)
 
-ANOMALY_OOM_TEMPLATE = ("ERROR", "kernel",
-    "Out of memory: Kill process {pid} ({process_name}) score {score}")
+ANOMALY_OOM_TEMPLATE = (
+    "ERROR",
+    "kernel",
+    "Out of memory: Kill process {pid} ({process_name}) score {score}",
+)
 
 
 def generate_novel_log(ts: datetime) -> dict:
@@ -160,61 +237,104 @@ def generate_logs():
     error_templates = APP_ERRORS + INFRA_ERRORS
 
     # --- Generate baseline logs (~5000 total) ---
-    for _ in range(4000):
-        hour = random.choices(range(24), weights=[
-            1, 1, 1, 1, 1, 2, 3, 5, 8, 10, 10, 9,
-            8, 9, 10, 10, 8, 6, 4, 3, 2, 2, 1, 1
-        ])[0]
-        ts = today + timedelta(hours=hour, minutes=random.randint(0, 59), seconds=random.randint(0, 59))
+    for _ in range(50000):
+        hour = random.choices(
+            range(24),
+            weights=[
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                3,
+                5,
+                8,
+                10,
+                10,
+                9,
+                8,
+                9,
+                10,
+                10,
+                8,
+                6,
+                4,
+                3,
+                2,
+                2,
+                1,
+                1,
+            ],
+        )[0]
+        ts = today + timedelta(
+            hours=hour, minutes=random.randint(0, 59), seconds=random.randint(0, 59)
+        )
         level, source, template = random.choice(normal_templates)
-        logs_by_hour[hour].append({
-            "timestamp": ts.isoformat(),
-            "source": source,
-            "level": level,
-            "message": fill_template(template),
-        })
+        logs_by_hour[hour].append(
+            {
+                "timestamp": ts.isoformat(),
+                "source": source,
+                "level": level,
+                "message": fill_template(template),
+            }
+        )
 
     # Baseline errors (~500)
-    for _ in range(500):
+    for _ in range(10000):
         hour = random.randint(0, 23)
-        ts = today + timedelta(hours=hour, minutes=random.randint(0, 59), seconds=random.randint(0, 59))
+        ts = today + timedelta(
+            hours=hour, minutes=random.randint(0, 59), seconds=random.randint(0, 59)
+        )
         level, source, template = random.choice(error_templates)
-        logs_by_hour[hour].append({
-            "timestamp": ts.isoformat(),
-            "source": source,
-            "level": level,
-            "message": fill_template(template),
-        })
+        logs_by_hour[hour].append(
+            {
+                "timestamp": ts.isoformat(),
+                "source": source,
+                "level": level,
+                "message": fill_template(template),
+            }
+        )
 
     # --- ANOMALY 1: Connection timeout spike at hour 14 (2 PM) ---
-    for _ in range(200):
-        ts = today + timedelta(hours=14, minutes=random.randint(0, 59), seconds=random.randint(0, 59))
-        logs_by_hour[14].append({
-            "timestamp": ts.isoformat(),
-            "source": ANOMALY_SPIKE_TEMPLATE[1],
-            "level": ANOMALY_SPIKE_TEMPLATE[0],
-            "message": fill_template(ANOMALY_SPIKE_TEMPLATE[2]),
-        })
+    for _ in range(4000):
+        ts = today + timedelta(
+            hours=14, minutes=random.randint(0, 59), seconds=random.randint(0, 59)
+        )
+        logs_by_hour[14].append(
+            {
+                "timestamp": ts.isoformat(),
+                "source": ANOMALY_SPIKE_TEMPLATE[1],
+                "level": ANOMALY_SPIKE_TEMPLATE[0],
+                "message": fill_template(ANOMALY_SPIKE_TEMPLATE[2]),
+            }
+        )
 
     # --- ANOMALY 2: Novel error appearing at hour 11 (never seen before) ---
-    for _ in range(15):
-        ts = today + timedelta(hours=11, minutes=random.randint(0, 59), seconds=random.randint(0, 59))
+    for _ in range(300):
+        ts = today + timedelta(
+            hours=11, minutes=random.randint(0, 59), seconds=random.randint(0, 59)
+        )
         logs_by_hour[11].append(generate_novel_log(ts))
 
     # --- ANOMALY 3: Gradual OOM increase (hours 16-22) ---
     for hour in range(16, 23):
         count = (hour - 15) * 8  # 8, 16, 24, 32, 40, 48, 56
         for _ in range(count):
-            ts = today + timedelta(hours=hour, minutes=random.randint(0, 59), seconds=random.randint(0, 59))
-            logs_by_hour[hour].append({
-                "timestamp": ts.isoformat(),
-                "source": "kernel",
-                "level": "ERROR",
-                "message": fill_template(ANOMALY_OOM_TEMPLATE[2]),
-            })
+            ts = today + timedelta(
+                hours=hour, minutes=random.randint(0, 59), seconds=random.randint(0, 59)
+            )
+            logs_by_hour[hour].append(
+                {
+                    "timestamp": ts.isoformat(),
+                    "source": "kernel",
+                    "level": "ERROR",
+                    "message": fill_template(ANOMALY_OOM_TEMPLATE[2]),
+                }
+            )
 
     # --- Write to files ---
-    date_str = today.strftime("%Y/%m/%d")
+    date_str = today.strftime("%d_%m_%Y")
     total = 0
     for hour, logs in logs_by_hour.items():
         if not logs:

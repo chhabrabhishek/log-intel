@@ -31,12 +31,35 @@ def get_drain_miner() -> TemplateMiner:
     return TemplateMiner(config=config)
 
 
-def load_raw_logs(data_dir: Path = DATA_DIR) -> list[dict]:
+def get_watermark(conn: sqlite3.Connection) -> str | None:
+    """Return the last-ingested timestamp, or None if no prior run."""
+    row = conn.execute(
+        "SELECT last_ingested_ts FROM pipeline_watermark WHERE source = 'raw_logs'"
+    ).fetchone()
+    return row[0] if row else None
+
+
+def set_watermark(conn: sqlite3.Connection, ts: str):
+    """Upsert the watermark to the given timestamp."""
+    from datetime import datetime as _dt
+    conn.execute(
+        "INSERT INTO pipeline_watermark (source, last_ingested_ts, updated_at) "
+        "VALUES ('raw_logs', ?, ?) "
+        "ON CONFLICT(source) DO UPDATE SET last_ingested_ts = excluded.last_ingested_ts, "
+        "updated_at = excluded.updated_at",
+        (ts, _dt.now().isoformat()),
+    )
+    conn.commit()
+
+
+def load_raw_logs(data_dir: Path = DATA_DIR, after_ts: str | None = None) -> list[dict]:
     logs = []
     for json_file in sorted(data_dir.rglob("*.json")):
         with open(json_file) as f:
             file_logs = json.load(f)
             logs.extend(file_logs)
+    if after_ts:
+        logs = [l for l in logs if l.get("timestamp", "") > after_ts]
     return logs
 
 
@@ -102,10 +125,16 @@ def parse_logs(logs: list[dict], conn: sqlite3.Connection) -> dict:
     return stats
 
 
-def run(conn: sqlite3.Connection) -> dict:
-    logs = load_raw_logs()
+def run(conn: sqlite3.Connection, fresh: bool = False) -> dict:
+    watermark = None if fresh else get_watermark(conn)
+    logs = load_raw_logs(after_ts=watermark)
     if not logs:
-        print("No raw logs found. Run mock_generator.py first.")
-        return {"total_logs": 0, "unique_templates": 0, "new_templates": 0}
+        msg = "No new logs found since last run." if watermark else "No raw logs found. Run mock_generator.py first."
+        print(msg)
+        return {"total_logs": 0, "unique_templates": 0, "new_templates": 0, "incremental": watermark is not None}
     stats = parse_logs(logs, conn)
+    # Update watermark to the max timestamp we just ingested
+    max_ts = max(l["timestamp"] for l in logs)
+    set_watermark(conn, max_ts)
+    stats["incremental"] = watermark is not None
     return stats

@@ -5,8 +5,9 @@ Queries processed data from SQLite and generates a natural language summary.
 
 import json
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from pipeline.openai_utils import get_client, chat_completion
+from config import TREND_WINDOW_DAYS
 
 
 def gather_summary_data(conn: sqlite3.Connection, today: str) -> dict:
@@ -56,16 +57,52 @@ def gather_summary_data(conn: sqlite3.Connection, today: str) -> dict:
         GROUP BY hour ORDER BY hour
     """, (f"{today}%",)).fetchall()
 
-    return {
+    # Multi-day trend context (if history exists)
+    window_start = (
+        datetime.strptime(today, "%Y-%m-%d") - timedelta(days=TREND_WINDOW_DAYS)
+    ).strftime("%Y-%m-%d")
+
+    daily_error_rates = conn.execute("""
+        SELECT date,
+               SUM(error_count) AS errors,
+               SUM(log_count) AS total
+        FROM daily_stats
+        WHERE date >= ? AND date <= ?
+        GROUP BY date ORDER BY date
+    """, (window_start, today)).fetchall()
+
+    trend_data = None
+    if len(daily_error_rates) > 1:
+        trend_data = {
+            "daily_error_rates": {
+                r[0]: {"errors": r[1], "total": r[2], "rate": round(r[1] / r[2], 4) if r[2] else 0}
+                for r in daily_error_rates
+            },
+            "window_days": len(daily_error_rates),
+        }
+
+    # Anomaly correlations
+    correlations = conn.execute(
+        "SELECT link_type, details FROM anomaly_correlations WHERE detected_at LIKE ?",
+        (f"{today}%",)
+    ).fetchall()
+
+    result = {
         "date": today,
         "level_counts": level_counts,
         "top_templates": [{"template": t[0], "count": t[1]} for t in top_templates],
         "top_errors": [{"template": t[0], "count": t[1]} for t in top_errors],
         "clusters": [{"name": c[0], "description": c[1], "template_count": len(json.loads(c[2]))} for c in clusters],
         "anomalies": [{"type": a[0], "severity": a[1], "details": json.loads(a[2])} for a in anomalies],
+        "anomaly_correlations": [
+            {"link_type": c[0], **json.loads(c[1])} for c in correlations
+        ],
         "hourly_distribution": {str(h[0]): h[1] for h in hourly},
         "total_logs": sum(h[1] for h in hourly),
     }
+    if trend_data:
+        result["trend"] = trend_data
+    return result
 
 
 SUMMARY_SYSTEM_PROMPT = """You are an operations intelligence analyst. Given processed log data for a day, write a concise but thorough daily operations summary.
@@ -74,9 +111,11 @@ Structure your summary as:
 1. **Overview**: One-paragraph executive summary of the day's health
 2. **Key Metrics**: Total logs, error rate, peak hours
 3. **Top Issues**: The most impactful error patterns with counts
-4. **Anomalies Detected**: List each anomaly with severity and explanation
-5. **Clusters**: Notable log groups and what they represent
-6. **Recommendations**: 2-3 actionable items based on the data
+4. **Anomalies Detected**: List each anomaly with severity and explanation. Pay special attention to multi-day trend anomalies (error_rate_trend, worsening_pattern) which indicate systemic issues.
+5. **Correlated Anomalies**: If anomaly_correlations data is present, explain each correlated group. These are anomalies linked by time proximity (peak hours within 3h of each other) and/or shared semantic cluster — they likely share a root cause. Suggest what that root cause might be.
+6. **Trends**: If multi-day trend data is present, compare today to recent history. Highlight improving or worsening error rates.
+7. **Clusters**: Notable log groups and what they represent
+8. **Recommendations**: 2-3 actionable items based on the data, prioritising correlated anomaly groups as they indicate systemic issues
 
 Keep it professional and actionable. Use specific numbers. Flag anything that needs immediate attention."""
 

@@ -5,4 +5,8 @@ numpy
 scikit-learn
 python-dotenv
 rich
-sentence-transformers
+requests
+streamlit
+plotly
+umap-learn
+pandas
